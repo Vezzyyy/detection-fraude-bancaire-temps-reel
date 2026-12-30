@@ -1,0 +1,63 @@
+{
+  "benchmark": "detection_quality_and_latency",
+  "evaluated_tx": 5000,
+  "confusion_matrix": {
+    "tp": 118,
+    "fp": 20,
+    "fn": 3,
+    "tn": 4859
+  },
+  "precision": 0.8551,
+  "recall": 0.9752,
+  "f1": 0.9112,
+  "per_scenario": {
+    "CARDING_VELOCITY": {
+      "total": 39,
+      "detected": 36,
+      "detection_rate_pct": 92.31
+    },
+    "FRAUD_RING_CIRCULAR": {
+      "total": 11,
+      "detected": 11,
+      "detection_rate_pct": 100.0
+    },
+    "IMPOSSIBLE_TRAVEL": {
+      "total": 15,
+      "detected": 15,
+      "detection_rate_pct": 100.0
+    },
+    "LEGIT": {
+      "total": 4879,
+      "detected": 20,
+      "detection_rate_pct": 0.41
+    },
+    "MULE_NETWORK": {
+      "total": 20,
+      "detected": 20,
+      "detection_rate_pct": 100.0
+    },
+    "PROXIMITY_CONTAGION": {
+      "total": 36,
+      "detected": 36,
+      "detection_rate_pct": 100.0
+    }
+  },
+  "rule_hits": {
+    "CARDING_VELOCITY_COUNT": 39,
+    "MULE_SHARED_DEVICE": 36,
+    "MULE_SHARED_PROXY_IP": 36,
+    "PROXIMITY_BLACKLISTED": 24,
+    "IMPOSSIBLE_TRAVEL": 15,
+    "BLACKLIST_HIT": 12,
+    "CIRCULAR_FRAUD_RING": 12,
+    "CARDING_VELOCITY_SUM": 10
+  },
+  "scoring_latency": {
+    "count": 5000,
+    "mean_ms": 9.918,
+    "p50_ms": 8.223,
+    "p95_ms": 17.956,
+    "p99_ms": 39.252,
+    "max_ms": 759.342
+  }
+}

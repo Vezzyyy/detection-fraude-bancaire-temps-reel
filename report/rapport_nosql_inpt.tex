@@ -1,0 +1,596 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Encodage, langue et typographie ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{csquotes}
+\setlength{\emergencystretch}{2em}
+
+% --- Mise en page ---
+\usepackage[a4paper, top=2.1cm, bottom=2.1cm, left=2.0cm, right=2.0cm, headheight=15pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.08}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+% --- Couleurs INPT & thème académique sobre ---
+\usepackage[table]{xcolor}
+\definecolor{inptblue}{RGB}{0, 102, 178}
+\definecolor{inptdark}{RGB}{15, 23, 42}
+\definecolor{slate}{RGB}{71, 85, 105}
+\definecolor{bglight}{RGB}{244, 247, 250}
+\definecolor{rulegray}{RGB}{210, 220, 230}
+\definecolor{okgreen}{RGB}{5, 150, 105}
+\definecolor{warnamber}{RGB}{180, 83, 9}
+
+% --- Tableaux, figures, graphiques et schémas ---
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{babel,arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+% --- En-têtes, pieds de page & sections ---
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage[hidelinks, colorlinks=true, linkcolor=inptblue, urlcolor=inptblue]{hyperref}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{slate}\textsf{INPT · Master Data \& IA — Module Bases de Données NoSQL}}
+\fancyhead[R]{\small\color{slate}\textsf{Détection de Fraude Bancaire Temps Réel}}
+\fancyfoot[L]{\small\color{slate}\textsf{Y. Chaouri \& S. Joudali}}
+\fancyfoot[R]{\small\color{slate}\textsf{Page \thepage\ / \pageref{LastPage}}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\titleformat{\section}
+  {\Large\bfseries\sffamily\color{inptdark}}
+  {\color{inptblue}\thesection.}{0.6em}{}
+  [\vspace{-0.4em}{\color{inptblue}\rule{\textwidth}{0.8pt}}]
+
+\titleformat{\subsection}
+  {\large\bfseries\sffamily\color{inptblue}}
+  {\thesubsection}{0.5em}{}
+
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\sffamily\color{inptdark}}
+  {\thesubsubsection}{0.5em}{}
+
+\setlist[itemize]{leftmargin=1.4em, itemsep=2pt, topsep=2pt}
+\setlist[enumerate]{leftmargin=1.4em, itemsep=2pt, topsep=2pt}
+
+\newtcolorbox{callout}[1]{
+  colback=bglight,
+  colframe=inptblue,
+  boxrule=0.6pt,
+  arc=2pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\small\bfseries\sffamily\color{white},
+  coltitle=white,
+  colbacktitle=inptblue,
+  title=#1
+}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{bglight},
+  frame=single,
+  rulecolor=\color{rulegray},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=4pt,
+  belowskip=4pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+\newcommand{\code}[1]{\texttt{\small\hyphenchar\font=`\-\relax #1}}
+
+\begin{document}
+
+% ==============================================================================
+% PAGE DE GARDE
+% ==============================================================================
+\begin{titlepage}
+  \thispagestyle{empty}
+  \centering
+
+  \vspace*{0.4cm}
+  \includegraphics[width=0.38\textwidth]{assets/logo_inpt.png}
+
+  \vspace{0.5cm}
+  {\small\sffamily\color{slate}\MakeUppercase{Institut National des Postes et Télécommunications — Rabat}}\\[0.2cm]
+  {\normalsize\sffamily\bfseries\color{inptblue} Master Data \& Intelligence Artificielle}\\[0.15cm]
+  {\normalsize\sffamily\color{slate} Module : Bases de Données NoSQL}
+
+  \vspace{1.8cm}
+  {\color{inptblue}\rule{\textwidth}{1.5pt}}
+  \vspace{0.6cm}
+
+  {\huge\bfseries\sffamily\color{inptdark} Détection de Fraude Bancaire en Temps Réel\\[0.25cm] par Persistance Polyglotte NoSQL}
+
+  \vspace{0.5cm}
+  {\large\sffamily\color{slate} Architecture événementielle Redpanda, modélisation orientée requêtes\\ (Cassandra, Redis, Neo4j, MongoDB) et benchmarks face à PostgreSQL}
+
+  \vspace{0.6cm}
+  {\color{inptblue}\rule{\textwidth}{1.5pt}}
+
+  \vspace{1.8cm}
+  \begin{minipage}{0.88\textwidth}
+    \begin{tcolorbox}[colback=bglight, colframe=rulegray, boxrule=0.8pt, arc=3pt, left=14pt, right=14pt, top=12pt, bottom=12pt]
+      \renewcommand{\arraystretch}{1.45}
+      \begin{tabularx}{\textwidth}{@{}l X@{}}
+        \textbf{\sffamily\color{inptdark} Réalisé par :} & \sffamily Yassine \textsc{Chaouri} \quad \& \quad Saad \textsc{Joudali} \\
+        \textbf{\sffamily\color{inptdark} Encadré par :} & \sffamily Pr. Aniss \textsc{Khald} \\
+        \textbf{\sffamily\color{inptdark} Établissement :} & \sffamily INPT — Rabat, Maroc \\
+        \textbf{\sffamily\color{inptdark} Stack technique :} & \sffamily Redpanda · Cassandra 5.0 · Redis 8 · Neo4j 5.26 · MongoDB 8.0 · PostgreSQL 17 \\
+      \end{tabularx}
+    \end{tcolorbox}
+  \end{minipage}
+
+  \vfill
+  {\small\sffamily\color{slate} Année universitaire 2025--2026 \quad · \quad Décembre 2026}
+\end{titlepage}
+
+% ==============================================================================
+% RÉSUMÉ & TABLE DES MATIÈRES
+% ==============================================================================
+\pagenumbering{arabic}
+\setcounter{page}{2}
+
+\begin{callout}{Résumé exécutif}
+Ce projet conçoit, implémente et évalue un prototype complet de \textbf{détection de fraude bancaire en temps réel} fondé sur une \textbf{persistance polyglotte} et une architecture événementielle découplée autour de \textbf{Redpanda} (compatible API Kafka). Plutôt que d'imposer à un SGBDR unique des charges antagonistes, chaque famille NoSQL résout un problème ciblé : \textbf{Apache Cassandra 5.0} pour l'historique immuable à haut débit (\textit{time-bucketing}, \textit{salting} anti-\textit{hot-partition}, \texttt{TWCS} et TTL 90\,j) ; \textbf{Redis 8} pour les contrôles sub-milliseconde (\texttt{ZSET} + script Lua atomique, \texttt{HyperLogLog}, état Haversine et éviction \texttt{volatile-lru}) ; \textbf{Neo4j 5.26} pour les requêtes multi-sauts sur graphe (anneaux circulaires, réseaux de mules, proximité par \texttt{shortestPath}) ; et \textbf{MongoDB 8.0} en \textit{Replica Set} à 3 nœuds (\texttt{rs0}) pour les dossiers d'alertes, le KYC embarqué, la validation \texttt{\$jsonSchema}, l'indexation ESR/partielle et le journal d'audit.
+
+L'évaluation objective sur \textbf{PostgreSQL 17} (schéma 3NF témoin) confirme les gains architecturaux : débit d'ingestion $\mathbf{4{,}28\times}$ supérieur sous Cassandra ($2\,643{,}3$ vs $616{,}9$\,tx/s), fenêtre glissante à $\mathbf{p95 = 1{,}536}$\,ms sous Redis, accélération jusqu'à $\mathbf{1{,}48\times}$ sous Neo4j à 3 sauts, réduction de $20\,000$ à $25$ documents examinés via indexation ESR/partielle MongoDB, et score $\mathbf{F_1 = 0{,}9112}$ (rappel $97{,}52\,\%$) sur 5 scénarios de fraude, complétés par des tests automatisés (\texttt{pytest}), des démonstrations de \textit{chaos engineering} et une console web FastAPI.
+\end{callout}
+
+\vspace{-0.15cm}
+{\small
+\setstretch{0.92}
+\makeatletter
+\renewcommand{\l@section}[2]{%
+  \ifnum \c@tocdepth >\z@
+    \addpenalty\@secpenalty
+    \addvspace{0.2em \@plus\p@}%
+    \setlength\@tempdima{1.5em}%
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      \leavevmode \bfseries
+      \advance\leftskip\@tempdima
+      \hskip -\leftskip
+      #1\nobreak\hfil \nobreak\hb@xt@\@pnumwidth{\hss #2}\par
+    \endgroup
+  \fi}
+\makeatother
+\tableofcontents
+}
+\newpage
+
+% ==============================================================================
+% SECTION 1 : PROBLÉMATIQUE ET PERSISTANCE POLYGLOTTE
+% ==============================================================================
+\section{Problématique et justification de la persistance polyglotte}
+
+\subsection{Contexte métier et périmètre du prototype}
+Un système bancaire moderne doit ingérer en continu des paiements par carte, transferts pair-à-pair, opérations mobiles et retraits DAB, tout en repérant des comportements frauduleux hétérogènes : rafales de \textit{carding} sur quelques secondes, voyages géographiques impossibles, blanchiment en anneau circulaire (\textit{layering}), partage d'appareils entre comptes mules ou contagion depuis un compte préalablement blacklisté.
+
+Le présent système constitue un \textbf{prototype complet de détection, de scoring explicable et d'investigation asynchrone}. Lorsqu'une transaction dépasse un seuil de risque configurable ($\ge 50 / 100$), le moteur émet un événement dans le topic \code{fraud.alerts} puis persiste un dossier documenté pour les analystes, lesquels peuvent confirmer la fraude et inscrire compte ou appareil en liste noire. Conformément à la réalité de l'implémentation, le moteur n'agit pas comme un serveur d'autorisation synchrone bloquant une carte au terminal de paiement : le blocage temps réel en amont représente l'extension naturelle vers un environnement bancaire de production.
+
+\subsection{Limites d'un moteur relationnel unique (PostgreSQL)}
+Bien que PostgreSQL excelle sur les charges transactionnelles OLTP ACID modérées, son utilisation comme moteur unique sur ce périmètre cumule quatre goulots d'étranglement structurels :
+\begin{enumerate}
+  \item \textbf{Traversées multi-sauts récursives} : détecter des cycles \code{A -> B -> C -> D -> A} ou des réseaux de mules via \code{JOIN} et \code{WITH RECURSIVE} engendre une explosion combinatoire avec la profondeur, là où une base graphe exploite l'\textit{index-free adjacency}.
+  \item \textbf{Vélocité en mémoire sous concurrence} : recalculer des fenêtres glissantes (\code{COUNT}/\code{SUM}) sur des index B-Tree disque introduit latence et contention de verrous, contrairement à un script Lua mono-threadé sur \code{ZSET} en RAM.
+  \item \textbf{Ingestion massive et haute disponibilité sans SPOF} : l'architecture maître-esclave classique supporte mal des écritures \textit{append-only} massives distribuées sans verrouillage ni partitionnement horizontal natif.
+  \item \textbf{Hétérogénéité des dossiers d'alertes} : chaque alerte embarque des preuves de structure variable (compteurs Redis, chemins Neo4j, instantané transactionnel, historique de décisions), ce qui multiplierait les tables d'extension en 3NF.
+\end{enumerate}
+
+\subsection{Répartition polyglotte retenue}
+Chaque technologie du dépôt répond à un besoin précis qu'elle traite nativement mieux que les autres (Tableau~\ref{tab:polyglot}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Composant} & \textbf{Famille / Rôle} & \textbf{Problème résolu et justification technique} \\
+    \midrule
+    \textbf{Redpanda v26.3} & Bus d'événements & Compatibilité Kafka sans ZooKeeper (C++ Seastar, faible RAM). Découple producteurs et consommateurs, évite le \textit{dual-write} et isole les pannes via DLQ. \\
+    \textbf{Cassandra 5.0} & Wide-Column & Historique immuable à fort débit (LSM-Tree), requêtes par compte/mois et commerçant (\textit{salting}), purge efficace par \texttt{TWCS} + TTL 90\,j. \\
+    \textbf{Redis 8.6} & Clé-Valeur RAM & Signaux sub-ms atomiques via Lua (\texttt{ZSET}, \texttt{HyperLogLog}, \texttt{HASH} Haversine, déduplication \texttt{SET NX EX}) et blacklists protégées par \texttt{volatile-lru}. \\
+    \textbf{Neo4j 5.26} & Orientée Graphe & Détection relationnelle multi-sauts : anneaux circulaires (3--5 sauts), comptes mules et plus court chemin vers un fraudeur. \\
+    \textbf{MongoDB 8.0} & Document (RS \texttt{rs0}) & Référentiel KYC, dossiers d'alertes et journal d'audit validés par \texttt{\$jsonSchema}, indexation ESR/partielle, tolérance aux pannes (3 nœuds). \\
+    \textbf{PostgreSQL 17} & Relationnel 3NF & Profil \code{benchmark} uniquement : base témoin normalisée servant de référence objective SQL vs NoSQL. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Justification de la persistance polyglotte du système.}
+  \label{tab:polyglot}
+\end{table}
+
+% ==============================================================================
+% SECTION 2 : ARCHITECTURE ÉVÉNEMENTIELLE, RÉSILIENCE & CYCLE DE VIE
+% ==============================================================================
+\section{Architecture événementielle, résilience et cycle de vie}
+
+\subsection{Topologie asynchrone autour de Redpanda}
+La Figure~\ref{fig:arch} illustre le flux complet implémenté. Le générateur publie chaque transaction dans \code{transactions.raw} (3 partitions par défaut, clé de routage \code{account\_id} préservant l'ordre chronologique par compte). Quatre \textit{consumer groups} indépendants lisent ce flux en parallèle : \code{cassandra-writer}, \code{redis-velocity-writer}, \code{neo4j-graph-writer} et le moteur \code{scoring-engine} (ainsi que \code{postgres-bench-writer} en mode benchmark). Les alertes dépassant le seuil rejoignent \code{fraud.alerts} (3 partitions) pour être persistées par \code{mongo-alerts-writer}.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=0.85cm and 1.0cm,
+    box/.style={draw=inptdark, rounded corners=3pt, fill=bglight, minimum height=0.85cm, minimum width=2.45cm, align=center, font=\sffamily\scriptsize},
+    bus/.style={draw=inptblue, thick, rounded corners=3pt, fill=inptblue!10, minimum height=0.9cm, minimum width=2.7cm, align=center, font=\sffamily\scriptsize\bfseries},
+    db/.style={draw=inptblue, rounded corners=3pt, fill=white, minimum height=0.85cm, minimum width=2.35cm, align=center, font=\sffamily\scriptsize},
+    dlq/.style={draw=warnamber, dashed, rounded corners=3pt, fill=warnamber!8, minimum height=0.8cm, minimum width=2.6cm, align=center, font=\sffamily\scriptsize},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, color=inptdark},
+    darr/.style={-{Stealth[length=2.2mm]}, dashed, color=warnamber}
+  ]
+    \node[box] (gen) {Générateur Python\\(\code{seed=42}, Zipf)};
+    \node[bus, right=0.65cm of gen] (raw) {Redpanda\\ \code{transactions.raw}};
+
+    \node[db, above right=1.25cm and 0.85cm of raw] (cass) {\textbf{Cassandra 5.0}\\Historique + Salt};
+    \node[db, above right=0.18cm and 0.85cm of raw] (redis) {\textbf{Redis 8.6}\\Lua, ZSET, HLL, BL};
+    \node[db, below right=0.18cm and 0.85cm of raw] (neo) {\textbf{Neo4j 5.26}\\Graphe + \code{ProcessedTx}};
+    \node[dlq, below right=1.25cm and 0.85cm of raw] (pg) {PostgreSQL 17\\(\textit{Témoin bench})};
+
+    \node[box, right=0.95cm of redis, yshift=-0.45cm] (score) {\textbf{Scoring Engine}\\Règles [0..100]};
+    \node[bus, right=0.65cm of score] (alerts) {Redpanda\\ \code{fraud.alerts}};
+    \node[db, below=0.85cm of alerts] (mongo) {\textbf{MongoDB rs0}\\Alertes, KYC, Audit};
+    \node[dlq, below=1.45cm of gen] (dlq) {Redpanda \code{transactions.dlq}\\JSON invalides / échecs};
+
+    \draw[arr] (gen) -- (raw);
+    \draw[arr] (raw.east) -- ++(0.35,0) |- (cass.west);
+    \draw[arr] (raw.east) -- ++(0.35,0) |- (redis.west);
+    \draw[arr] (raw.east) -- ++(0.35,0) |- (neo.west);
+    \draw[darr] (raw.east) -- ++(0.35,0) |- (pg.west);
+    \draw[arr] (raw.east) -- ++(0.35,0) |- (score.west);
+    \draw[arr] (redis.east) -- (score.west);
+    \draw[arr] (neo.east) -- (score.west);
+    \draw[arr] (score) -- (alerts);
+    \draw[arr] (alerts) -- (mongo);
+    \draw[darr] (raw.south) |- (dlq.east);
+    \draw[darr] (alerts.south west) -- ++(-0.3,-1.85) -| (dlq.south);
+  \end{tikzpicture}%
+  }
+  \caption{Architecture événementielle asynchrone et persistance polyglotte.}
+  \label{fig:arch}
+\end{figure}
+
+\subsection{Élimination du \textit{dual-write}, idempotence et gestion DLQ}
+Écrire séquentiellement dans quatre bases depuis un service applicatif crée le problème du \textbf{dual-write} : une panne sur la troisième base laisse les deux premières validées et provoque une divergence irréversible. Redpanda supprime ce risque :
+\begin{itemize}
+  \item \textbf{Journal distribué unique} : le producteur publie une seule fois avec \code{acks=all}, \code{enable.idempotence=\allowbreak true} et compression LZ4. Si Neo4j redémarre, Cassandra et Redis poursuivent l'ingestion et le groupe \code{neo4j-graph-writer} rattrape ensuite son \textit{lag}.
+  \item \textbf{Sémantique \textit{at-least-once} + idempotence locale} : les offsets ne sont commités manuellement qu'après succès en base ou routage DLQ. Un rejeu réseau est absorbé sans effet de bord par \code{SET NX EX} (\code{dedup:\{tx\_id\}}) dans Redis, clé primaire déterministe (\code{tx\_id}) dans Cassandra, nœud garde \code{:ProcessedTx \{tx\_id\}} dans Neo4j et \code{\$setOnInsert} + index unique \code{ux\_alert\_tx\_id} dans MongoDB.
+  \item \textbf{Dead-Letter Queue (\code{transactions.dlq})} : dans \code{BaseTransactionConsumer}, les erreurs structurelles non récupérables (\code{JSONDecodeError}, \code{ValidationError} Pydantic) sont routées immédiatement sans retry ; les erreurs transitoires subissent 3 tentatives (\textit{backoff} exponentiel) avant isolation unitaire vers la DLQ avec enveloppe complète (topic, partition, offset, exception, payload).
+\end{itemize}
+
+\subsection{Théorème CAP, cohérence éventuelle et synchronisation douce}
+La propagation inter-moteurs obéit à une \textbf{cohérence éventuelle} : un léger \textit{ingestion lag} sépare l'écriture dans Redpanda de la visibilité simultanée dans Redis et Neo4j. Pour éviter que le moteur de scoring ne lise un compteur Redis déjà avancé par la transaction suivante (\textit{race condition}), le script Lua écrit un instantané figé \code{tx:feat:\{tx\_id\}} (TTL 5\,min) que le scorer attend jusqu'à 2\,s (tout comme le marqueur \code{:ProcessedTx} dans Neo4j). Par ailleurs, chaque moteur se positionne différemment vis-à-vis du théorème \textbf{CAP} :
+\begin{itemize}
+  \item \textbf{MongoDB \texttt{rs0} (CP en partition)} : avec \code{writeConcern: "majority"}, une majorité de 2/3 membres est exigée pour élire un \code{PRIMARY} et accepter les écritures, privilégiant cohérence et durabilité.
+  \item \textbf{Cassandra (AP par défaut, cohérence accordable)} : la cohérence est ajustable par requête (\code{ONE}, \code{LOCAL\_QUORUM}, \code{ALL}), garantissant une lecture forte dès que $R + W > RF$.
+\end{itemize}
+
+\subsection{Cycle de vie des données (\textit{Hot / Warm / Cold}) et budgets Docker}
+Les données suivent un découpage thermique explicite (Tableau~\ref{tab:lifecycle}). En parallèle, l'infrastructure Docker Compose cible une machine de 16\,Go de RAM avec limites par conteneur (\code{mem\_limit}) : Redpanda ($768$\,Mo), MongoDB \texttt{rs0} ($3 \times 512$\,Mo, cache WiredTiger $0{,}25$\,Go), Cassandra ($1\,536$\,Mo, heap JVM $512$\,Mo), Redis ($384$\,Mo, \code{maxmemory 256mb}), Neo4j ($1\,280$\,Mo, heap $512$\,Mo + pagecache $256$\,Mo), ainsi qu'un profil minimal (\code{docker-compose.minimal.yml}) pour 8\,Go et un override 3 nœuds Cassandra (\code{docker-compose.cassandra-cluster.yml}, $RF=3$).
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}l l l X@{}}
+    \toprule
+    \textbf{Tier} & \textbf{Horizon} & \textbf{Moteurs} & \textbf{Politique d'expiration / compaction implémentée} \\
+    \midrule
+    \textbf{Hot} & Sec. $\rightarrow$ 24\,h & Redis 8, Neo4j & TTL Redis ciblés (\code{vel} 15\,m, \code{tx:feat} 5\,m, \code{dedup/hll} 24\,h, \code{acct:state} 7\,j) ; \code{volatile-lru} protégeant les \code{blacklist:*}. \\
+    \textbf{Warm} & 1\,j $\rightarrow$ 90\,j & Cassandra, MongoDB & TTL Cassandra $7\,776\,000$\,s + \code{TWCS} ($1$\,jour) ; rétention Redpanda (24\,h--14\,j) ; index TTL \code{expires\_at} sur \code{analyst\_audit\_logs}. \\
+    \textbf{Cold} & $> 90$\,j (cible) & S3 / MinIO Parquet & Export périodique par bucket \code{year\_month} ré-interrogeable via DuckDB/Trino (\textit{proposé en évolution, non codé en local}). \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Gestion du cycle de vie des données sur trois niveaux.}
+  \label{tab:lifecycle}
+\end{table}
+
+% ==============================================================================
+% SECTION 3 : MODÉLISATION ORIENTÉE REQUÊTES & INTERNALS
+% ==============================================================================
+\section{Modélisation orientée requêtes et gestion interne des moteurs}
+
+Contrairement au relationnel 3NF qui normalise d'abord les entités puis résout les accès via des jointures coûteuses, la modélisation NoSQL part des \textbf{requêtes métier} pour façonner les structures de stockage.
+
+\subsection{Apache Cassandra 5.0 — Wide-Column, \textit{Salting} et \texttt{TWCS}}
+Dans le keyspace \code{fraud\_ks} (\code{NetworkTopologyStrategy}), quatre tables servent les accès connus (Tableau~\ref{tab:cassandra}).
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{@{}p{4.3cm} p{4.7cm} X@{}}
+    \toprule
+    \textbf{Table} & \textbf{Clé primaire exacte} & \textbf{Requête métier et justification} \\
+    \midrule
+    \code{transactions\_by\_\allowbreak account\_month} & \code{((account\_id, year\_month),\allowbreak\ tx\_ts, tx\_id)} & Historique récent d'un compte (\code{tx\_ts DESC}). Le \textit{time-bucketing} borne la partition ($<100$\,Mo). \\
+    \code{transactions\_by\_\allowbreak merchant\_bucket} & \code{((merchant\_id, year\_month,\allowbreak\ salt\_bucket), tx\_ts, tx\_id)} & Résout la \textbf{hot partition} Zipf via \code{salt\_bucket = BLAKE2b(tx\_id) \% 8} (\textit{scatter-gather} sur 8 buckets). \\
+    \code{transactions\_by\_\allowbreak merchant\_unbucketed} & \code{((merchant\_id, year\_month),\allowbreak\ tx\_ts, tx\_id)} & Table témoin sans \textit{salting} prouvant la concentration à $100\,\%$ sur une partition (\code{demo\_02}). \\
+    \code{transactions\_by\_id} & \code{(tx\_id)} & Accès direct O(1) sur l'anneau Murmur3 pour audit et idempotence. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Schéma orienté requêtes dans Cassandra (\code{init/cassandra/01\_schema.cql.tmpl}).}
+  \label{tab:cassandra}
+\end{table}
+
+\textbf{Compaction \texttt{TWCS} vs \texttt{STCS} et TTL :} toutes les transactions sont immuables et portent un TTL uniforme de 90 jours. Sous \code{SizeTieredCompactionStrategy} (\code{STCS}), des SSTables d'âges distincts fusionnent, retenant des lignes expirées dans de gros fichiers jusqu'à une réécriture coûteuse en \textit{tombstones}. Avec \code{TimeWindowCompactionStrategy} (\code{TWCS}, fenêtre de 1 jour), chaque journée est isolée dans ses propres SSTables ; dès expiration complète du TTL, Cassandra supprime les fichiers entiers sur disque avec un surcoût I/O minimal. La commande \code{TRACING ON} permet d'inspecter le rôle du coordinateur, les filtres de Bloom et la lecture memtable/SSTables.
+
+\subsection{Redis 8 — Structures avancées, Lua atomique et \texttt{volatile-lru}}
+Redis porte sept familles de clés en mémoire sans jamais se limiter au motif \code{GET/SET} :
+\begin{itemize}
+  \item \code{dedup:\{tx\_id\}} (\code{STRING}, \code{SET NX EX}, TTL 24\,h) : verrou d'idempotence empêchant tout double-comptage lors d'un rejeu.
+  \item \code{vel:\{account\_id\}} (\code{ZSET}, score = \code{tx\_ts\_ms}, membre = \code{tx\_id:amount}, TTL 15\,min) : fenêtre glissante purgée par \code{ZREMRANGEBYSCORE}, interrogée sur 60\,s (comptage) et 300\,s (cumul).
+  \item \code{hll:devices:\{account\_id\}} et \code{hll:accounts:\{ip\}} (\code{HyperLogLog}, TTL 24\,h) : estimation de cardinalité en mémoire constante $\mathcal{O}(1)$ ($\le 12$\,Ko par clé, erreur mesurée $0{,}16\,\%$ sur $10\,000$ éléments).
+  \item \code{acct:state:\{account\_id\}} (\code{HASH}, TTL 7\,j) : mémorise position (\code{last\_lat}, \code{last\_lon}, \code{last\_ts}), moyenne mobile et compteur ; calcule la distance géodésique par formule de \textbf{Haversine} et détecte un voyage impossible.
+  \item \code{blacklist:accounts}, \code{blacklist:devices}, \code{blacklist:ips} (\code{SET}, \textbf{sans TTL}) : contrôle exact en $\mathcal{O}(1)$.
+  \item \code{tx:feat:\{tx\_id\}} (\code{HASH}, TTL 5\,min) : instantané des variables figées pour \code{scoring-engine}.
+\end{itemize}
+
+\begin{lstlisting}[language={},caption={Extrait de l'atomicité Lua dans \code{src/consumers/redis\_lua/process\_tx.lua}.}]
+local is_new = redis.call("SET", dedup_key, tostring(tx_ts), "NX", "EX", dedup_ttl)
+if not is_new then return {"DUP", "1", ...} end
+-- Calcul Haversine sur acct:state, purge ZSET, comptage fenetre, PFADD HLL, check blacklists
+redis.call("ZREMRANGEBYSCORE", vel_key, "-inf", effective_now - max_win_ms - 60000)
+redis.call("ZADD", vel_key, tx_ts, tx_id .. ":" .. amount_str)
+local vel_count = redis.call("ZCOUNT", vel_key, tx_ts - count_win_ms, tx_ts)
+\end{lstlisting}
+
+\textbf{Mémoire et persistance :} regrouper 7 à 10 commandes dans un unique script Lua garantit l'atomicité sur le thread unique Redis et un seul aller-retour réseau (avec conversion explicite \code{tostring()}/\code{string.format()} pour préserver les flottants sous RESP2). La politique \code{volatile-lru} (\code{maxmemory 256mb}) n'évince que les clés munies d'un TTL : contrairement à \code{allkeys-lru}, elle garantit que les ensembles \code{blacklist:*} (TTL $-1$) ne seront \textbf{jamais} expulsés silencieusement sous pression mémoire. La persistance hybride associe AOF (\code{appendfsync everysec}, perte maximale $\approx 1$\,s) et préambule RDB pour un redémarrage rapide. \textit{(Note technique : les fenêtres par défaut comptabilisent les transactions par compte sur 60\,s / 300\,s, et l'historique multi-pays horaire est remplacé par la comparaison directe à \code{last\_country}.)}
+
+\subsection{Neo4j 5.26 — \textit{Index-Free Adjacency} et détection multi-sauts}
+Le graphe modélise les entités \code{:Customer}, \code{:Account}, \code{:Device}, \code{:IP}, \code{:Merchant} et le nœud de déduplication \code{:ProcessedTx}, reliés par \code{:OWNS}, \code{:TRANSFERRED}, \code{:USED\_DEVICE}, \code{:CONNECTED\_FROM} et \code{:PAID\_AT}. Six contraintes d'unicité et des index \code{RANGE} (\code{Account.status}, \code{IP.is\_proxy}, timestamps \code{ts}/\code{last\_seen}) assurent l'ancrage initial rapide ; les écritures utilisent exclusivement \code{MERGE} conditionné par \code{ProcessedTx.is\_new} pour être idempotentes.
+
+Exploitant l'\textit{index-free adjacency} (chaque nœud pointe directement vers ses arêtes adjacentes sans balayage global de table), trois requêtes analytiques sont exécutées en temps réel (\code{src/scoring/\allowbreak neo4j\_queries.py}) :
+\begin{enumerate}
+  \item \textbf{Anneau circulaire (\code{CYPHER\_CIRCULAR\_RING})} : motif \code{(a:Account)-[:TRANSFERRED*3..5]->(a)} dans la fenêtre temporelle, nœuds intermédiaires distincts et conservation des montants ($\min \ge 0{,}70 \times \max$), indépendant de l'arête de fermeture.
+  \item \textbf{Réseaux de mules (\code{CYPHER\_MULE\_SHARING})} : comptage des comptes partageant un même \code{:Device} ou une même \code{:IP} (pondération accrue si \code{is\_proxy = true}).
+  \item \textbf{Proximité blacklistée (\code{CYPHER\_BLACKLIST\_PROXIMITY})} : appel à \code{shortestPath} sur 1 à 4 sauts vers tout nœud \code{:Account \{status: 'BLACKLISTED'\}}.
+\end{enumerate}
+
+\subsection{MongoDB 8.0 (\textit{Replica Set} \code{rs0}) — Gouvernance, ESR et haute disponibilité}
+L'architecture documentaire applique strictement la règle \textbf{Embed vs Reference} (Tableau~\ref{tab:mongo}), protégée par une validation \code{\$jsonSchema} de niveau moteur (\code{validationLevel: "strict"}, \code{validationAction: "error"}, rejet code 121 sur document non conforme).
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Collection} & \textbf{Stratégie} & \textbf{Modélisation, indexation et justification} \\
+    \midrule
+    \code{customers} & \textbf{Embed} & Profil KYC, adresses ($\le 5$), seuils et comptes ($\le 20$) lus atomiquement en 1 requête ($<10$\,Ko). Jamais d'historique non borné intégré. \\
+    \code{fraud\_alerts} & \textbf{Reference} + snapshot & Référence \code{customer\_id}/\code{account\_id} (évite la limite BSON 16\,Mo), embarque un instantané figé, les preuves Redis/Neo4j et \code{status\_history} ($\le 50$). Index \textbf{ESR} \code{\{status:1, risk\_score:-1, created\_at:-1\}} + \textbf{index partiel} \code{OPEN}. \\
+    \code{analyst\_audit\_logs} & \textbf{Reference} (\textit{append-only}) & Journal immuable référençant \code{alert\_id}. Index unique \code{log\_id} + index TTL sur \code{expires\_at} (\code{expireAfterSeconds: 0}). \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Modélisation documentaire et indexation MongoDB (\code{init/mongo/init\_schema.js}).}
+  \label{tab:mongo}
+\end{table}
+
+Le déploiement par défaut forme un vrai \textit{Replica Set} à 3 nœuds (\code{mongo-1} priorité 2, \code{mongo-2} et \code{mongo-3} priorité 1) avec authentification \textit{keyfile}, \code{retryWrites: true} et \code{writeConcern: "majority"}. Sur hôte Windows où les noms internes Docker ne se résolvent pas en DNS, le client \code{MongoReplicaRouter} (\code{src/common/mongo\_client.py}) bascule sans délai DNS vers les ports directs mappés (\code{27027--27029}) et redécouvre dynamiquement le \code{PRIMARY} en cas de bascule (\textit{failover}).
+
+% ==============================================================================
+% SECTION 4 : PIPELINE APPLICATIF, SCORING & CONSOLE WEB
+% ==============================================================================
+\section{Pipeline synthétique, moteur de scoring et console web}
+
+\subsection{Générateur déterministe et séparation de la vérité terrain}
+Le générateur (\code{src/generator/synthetic.py}, \code{seed=42}) propose trois échelles (\code{small}=20k, \code{medium}=100k, \code{large}=500k transactions) et combine environ 95\,\% de trafic légitime (commerçants distribués selon une loi de Zipf/Pareto créant des hyper-commerçants réalistes) avec 5 scénarios de fraude injectés : \code{CARDING\_VELOCITY}, \code{IMPOSSIBLE\_TRAVEL}, \code{FRAUD\_RING\_CIRCULAR}, \code{MULE\_NETWORK} et \code{PROXIMITY\_CONTAGION}. Le champ d'étiquetage \code{ground\_truth\_fraud\_scenario} est écrit exclusivement dans \code{ground\_truth.jsonl} et absent du contrat JSON publié sur Redpanda. Le drapeau \code{-{}-inject-errors} ajoute volontairement des doublons \code{tx\_id} et des JSON corrompus.
+
+\subsection{Scoring explicable multi-moteurs}
+Le moteur de scoring (\code{src/scoring/rules.py}) agrège les signaux Redis et Neo4j sans boîte noire : chaque règle déclenchée ajoute un poids explicite, le score final étant borné à $[0, 100]$ (seuil d'alerte par défaut : $50$).
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{}l r X@{}}
+    \toprule
+    \textbf{Code règle} & \textbf{Poids} & \textbf{Source et condition de déclenchement} \\
+    \midrule
+    \code{BLACKLIST\_HIT} & $+100$ & Redis \code{SET} : correspondance directe compte, appareil ou IP. \\
+    \code{CIRCULAR\_FRAUD\_RING} & $+75$ & Neo4j : cycle \code{TRANSFERRED*3..5} avec conservation des montants $\ge 70\,\%$. \\
+    \code{IMPOSSIBLE\_TRAVEL} & $+65$ & Redis \code{HASH} : distance $\ge 300$\,km et vitesse Haversine $> 900$\,km/h. \\
+    \code{PROXIMITY\_BLACKLISTED} & $+30/+50/+60$ & Neo4j \code{shortestPath} vers compte blacklisté (4 sauts / 2--3 sauts / 1 saut). \\
+    \code{CARDING\_VELOCITY\_COUNT} & $+55$ & Redis \code{ZSET} : $> 5$ transactions sur fenêtre de 60\,s. \\
+    \code{MULE\_SHARED\_DEVICE} & $+55$ & Neo4j : $\ge 3$ comptes ayant utilisé le même \code{:Device}. \\
+    \code{CARDING\_VELOCITY\_SUM} & $+40$ & Redis \code{ZSET} : cumul glissant $> 3\,000$\,EUR sur 300\,s. \\
+    \code{MULE\_SHARED\_PROXY\_IP} / \code{IP} & $+40$ / $+25$ & Neo4j : $\ge 3$ comptes sur IP proxy, ou $\ge 5$ comptes sur même IP. \\
+    \code{HLL\_DEVICE\_SPIKE} & $+20$ & Redis \code{HyperLogLog} : $\ge 4$ appareils distincts estimés pour le compte. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Grille de pondération explicable du moteur de scoring.}
+  \label{tab:scoring}
+\end{table}
+
+\subsection{Console d'administration et d'investigation (\code{webapp/})}
+Au-delà des 7 scripts de soutenance en terminal (\code{demos/}), une console web légère (\textbf{FastAPI}, HTML/JS, Chart.js et Cytoscape.js) expose cinq vues opérationnelles sur \code{http://127.0.0.1:8000} (Figure~\ref{fig:webapp_screens}) :
+\begin{enumerate}
+  \item \textbf{Dashboard exécutif} : volume Cassandra, alertes \code{OPEN}, score $F_1$ de benchmark, latence Redis, état du cluster et distributions interactives.
+  \item \textbf{Centre d'investigation (MongoDB)} : filtrage multi-critères, consultation du profil KYC embarqué et des preuves Redis/Neo4j, transition de statut (\code{INVESTIGATING}, \code{CONFIRMED\_FRAUD}, \code{FALSE\_POSITIVE}) persistée dans \code{fraud\_alerts} et tracée dans \code{analyst\_audit\_logs}, avec mise en blacklist en un clic.
+  \item \textbf{Explorateur de graphe (Neo4j)} : visualisation Cytoscape.js à profondeur $1..3$, requête Cypher exécutée et temps de réponse réel.
+  \item \textbf{Simulateur Redpanda \& DLQ} : injection unitaire ou de scénarios (\code{CARDING}, \code{IMPOSSIBLE\_TRAVEL}, \code{CIRCULAR\_RING}, \code{CORRUPT\_DLQ}) avec inspection des messages DLQ.
+  \item \textbf{Supervision \& Benchmarks} : santé en temps réel des 6 moteurs, rôles du \textit{Replica Set} \code{rs0}, lag des \textit{consumer groups} Redpanda et graphiques comparatifs, tout en tolérant gracieusement l'arrêt d'un moteur (\code{DOWN}).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.485\textwidth}
+    \centering
+    \fboxsep=0pt\fbox{\includegraphics[width=\dimexpr\textwidth-2\fboxrule\relax]{assets/app_dashboard.png}}
+    \caption{Dashboard exécutif et KPIs temps réel}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.485\textwidth}
+    \centering
+    \fboxsep=0pt\fbox{\includegraphics[width=\dimexpr\textwidth-2\fboxrule\relax]{assets/app_investigation.png}}
+    \caption{Centre d'investigation MongoDB (KYC \& preuves)}
+  \end{subfigure}
+
+  \vspace{0.28cm}
+  \begin{subfigure}[t]{0.485\textwidth}
+    \centering
+    \fboxsep=0pt\fbox{\includegraphics[width=\dimexpr\textwidth-2\fboxrule\relax]{assets/app_graph.png}}
+    \caption{Explorateur de graphe Neo4j et requête Cypher}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.485\textwidth}
+    \centering
+    \fboxsep=0pt\fbox{\includegraphics[width=\dimexpr\textwidth-2\fboxrule\relax]{assets/app_supervision.png}}
+    \caption{Supervision NoSQL, Replica Set \code{rs0} et lags}
+  \end{subfigure}
+  \caption{Captures réelles de la console web \textbf{SentinelNoSQL} (\code{http://127.0.0.1:8000}).}
+  \label{fig:webapp_screens}
+\end{figure}
+
+% ==============================================================================
+% SECTION 5 : RÉSULTATS EXPÉRIMENTAUX, BENCHMARKS ET VALIDATION
+% ==============================================================================
+\section{Résultats expérimentaux, benchmarks et validation}
+
+Tous les benchmarks ont été exécutés localement sur les conteneurs réels avec le jeu déterministe à l'échelle \code{small} ($5\,000$ transactions publiées/ingérées pour le pipeline et l'écriture, $20\,000$ documents pour l'indexation MongoDB), face au témoin \textbf{PostgreSQL 17} en 3NF (\code{benchmarks/results/summary.json}).
+
+\subsection{Performances comparées NoSQL vs PostgreSQL}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{}p{2.9cm} p{3.3cm} X r p{3.0cm}@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Cas testé} & \textbf{Moteur NoSQL} & \textbf{PostgreSQL 17} & \textbf{Ratio / Gain} \\
+    \midrule
+    \textbf{B1 · Multi-sauts} & 2 sauts (p95, 40 req.) & Neo4j : $5{,}020$\,ms & CTE : $4{,}032$\,ms & $0{,}80\times$ (0 écart) \\
+    (Neo4j vs CTE) & 3 sauts (p95, 40 req.) & Neo4j : \textbf{4,668\,ms} & CTE : $6{,}905$\,ms & \textbf{1,48$\times$} (0 écart) \\
+    & 4 sauts (p95, 40 req.) & Neo4j : \textbf{4,156\,ms} & CTE : $5{,}687$\,ms & \textbf{1,37$\times$} (0 écart) \\
+    \midrule
+    \textbf{B2 · Écriture} & $5\,000$ tx (lot 100) & Cassandra : \textbf{2\,643,3\,tx/s} & $616{,}9$\,tx/s & \textbf{4,28$\times$} débit \\
+    & Empreinte disque & Cassandra : \textbf{0,63\,Mo} & $2{,}19$\,Mo & $-71\,\%$ disque \\
+    \midrule
+    \textbf{B3 · Vélocité} & Fenêtre 300\,s (100 req.) & Redis Lua : \textbf{1,536\,ms} & B-Tree : $3{,}773$\,ms & \textbf{2,46$\times$} vs PG \\
+    & (\textit{vs Cassandra}) & Cassandra : $14{,}052$\,ms & — & \textbf{9,15$\times$} vs Cass. \\
+    \midrule
+    \textbf{B4 · MongoDB} & Sans index (\code{COLLSCAN}) & $20\,000$ docs / $4{,}0$\,ms & — & Scan complet \\
+    ($20\,000$ docs, 5\,\% \code{OPEN}) & Index composé \textbf{ESR} & \textbf{25 docs} / $1{,}0$\,ms ($312$\,Ko) & — & $-99{,}88\,\%$ docs lus \\
+    & Index \textbf{partiel \code{OPEN}} & \textbf{25 docs} / $1{,}0$\,ms (\textbf{36\,Ko}) & — & \textbf{$-88{,}5\,\%$ taille} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Synthèse quantitative des benchmarks B1 à B4 mesurés face à PostgreSQL 17.}
+  \label{tab:benchmarks}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{../benchmarks/results/plots/01_graph_vs_sql_p95.png}
+    \caption{Multi-sauts : Neo4j vs PostgreSQL (p95)}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{../benchmarks/results/plots/02_write_throughput.png}
+    \caption{Débit d'écriture : Cassandra vs PostgreSQL}
+  \end{subfigure}
+
+  \vspace{0.35cm}
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{../benchmarks/results/plots/03_velocity_window.png}
+    \caption{Fenêtre glissante : Redis vs Cassandra vs PG}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{../benchmarks/results/plots/04_mongo_indexing_docs.png}
+    \caption{Impact \texttt{explain()} : COLLSCAN vs ESR vs Partiel}
+  \end{subfigure}
+  \caption{Graphiques mesurés de comparaison inter-moteurs (\code{benchmarks/results/plots/}).}
+  \label{fig:bench_plots}
+\end{figure}
+
+L'analyse du Tableau~\ref{tab:benchmarks} et de la Figure~\ref{fig:bench_plots} appelle quatre enseignements objectifs :
+\begin{itemize}
+  \item \textbf{Effet de profondeur sur graphe (B1)} : à 2 sauts sur un jeu modeste ($528$ pairs), PostgreSQL profite d'index B-Tree entièrement en mémoire ($0{,}80\times$) ; dès 3 et 4 sauts ($1\,110$ puis $2\,190$ pairs), la latence Neo4j reste quasi stable ($4{,}668 \rightarrow 4{,}156$\,ms) et surpasse la CTE récursive ($1{,}48\times$ et $1{,}37\times$), avec zéro divergence de résultat.
+  \item \textbf{LSM-Tree vs B-Tree en écriture (B2)} : l'écriture séquentielle en \textit{CommitLog + Memtable} offre un débit $4{,}28\times$ supérieur pour Cassandra ($p95 = 53{,}564$\,ms/lot contre $253{,}817$\,ms) et divise l'empreinte disque par $3{,}5$ grâce à l'absence de verrous de clés étrangères et d'index secondaires B-Tree multiples.
+  \item \textbf{Mémoire chaude vs disque (B3)} : le couple \code{ZSET + Lua} délivre une latence médiane sous la milliseconde ($p50 = 0{,}999$\,ms, $p95 = 1{,}536$\,ms), devant PostgreSQL B-Tree ($3{,}773$\,ms) et les lectures de plage Cassandra ($14{,}052$\,ms).
+  \item \textbf{Indexation ciblée MongoDB (B4)} : l'index composé ESR transforme un \code{SORT -> COLLSCAN} de $20\,000$ documents en un \code{LIMIT -> FETCH -> IXSCAN} de $25$ documents pour $25$ retournés ; l'index partiel sur \code{status: "OPEN"} conserve exactement ce plan optimal tout en réduisant la taille d'index de $312$\,Ko à $36$\,Ko ($-88{,}5\,\%$).
+\end{itemize}
+
+\subsection{Cohérence accordable Cassandra (B5) et qualité de détection (B6)}
+Sur le benchmark B5 exécuté sur le profil par défaut (1 nœud, $RF=1$), les trois niveaux \code{ONE}, \code{LOCAL\_QUORUM} et \code{ALL} affichent logiquement $100\,\%$ de succès et des latences p95 voisines ($16{,}07$--$17{,}02$\,ms en écriture, $16{,}72$--$18{,}41$\,ms en lecture). Par honnêteté expérimentale, ce relevé nominal ne démontre pas la dégradation d'un cluster $RF=3$ avec nœud coupé, scénario toutefois outillé via \code{docker-compose.cassandra-cluster.yml} et \code{-{}-with-node-failure}.
+
+Sur les $5\,000$ transactions évaluées du benchmark B6 (Figure~\ref{fig:recall_plot}), le pipeline obtient :
+\begin{itemize}
+  \item \textbf{Matrice de confusion} : $\text{TP} = 118$, $\text{FP} = 20$, $\text{FN} = 3$, $\text{TN} = 4\,859$, soit \textbf{Précision = $0{,}8551$}, \textbf{Rappel = $0{,}9752$} et \textbf{$F_1 = 0{,}9112$}.
+  \item \textbf{Taux par scénario} : $100{,}0\,\%$ sur \code{FRAUD\_RING\_\allowbreak CIRCULAR} ($11/11$), \code{IMPOSSIBLE\_\allowbreak TRAVEL} ($15/15$), \code{MULE\_\allowbreak NETWORK} ($20/20$) et \code{PROXIMITY\_\allowbreak CONTAGION} ($36/36$) ; $92{,}31\,\%$ sur \code{CARDING\_\allowbreak VELOCITY} ($36/39$, les 3 premières transactions d'amorçage précédant le seuil de 5 transactions en 60\,s) ; seulement $0{,}41\,\%$ de faux positifs sur les transactions légitimes ($20/4\,879$).
+  \item \textbf{Latence de scoring} : médiane $p50 = 8{,}223$\,ms et $p95 = 17{,}956$\,ms ($p99 = 39{,}252$\,ms), avec un pic maximal observé à $759{,}342$\,ms (hors publication Kafka vers MongoDB), rappelant qu'une garantie stricte $< 100$\,ms sur $100\,\%$ du flux nécessiterait d'isoler la contention JVM/GC en production.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.66\textwidth]{../benchmarks/results/plots/06_detection_recall_by_scenario.png}
+  \caption{Taux de détection mesuré par scénario sur l'échantillon d'évaluation ($5\,000$ transactions).}
+  \label{fig:recall_plot}
+\end{figure}
+
+\subsection{Tests automatisés, résilience et gouvernance qualité}
+L'ensemble de la plateforme a fait l'objet d'une campagne complète de validation consignée dans \code{TEST\_REPORT.md} et illustrée en Figure~\ref{fig:ps_screens} :
+\begin{itemize}
+  \item \textbf{Suite \code{pytest} et qualité code} : $25$ tests automatisés validés (concurrence Lua sous 32 rejeux parallèles, erreur HyperLogLog $0{,}16\,\%$, rejet MongoDB \code{\$jsonSchema} code 121, \code{IXSCAN} forcé sur ESR/partiel, requêtes Cypher, \textit{time-bucketing/salting/TTL} Cassandra, DLQ Redpanda, contrats REST et non-régression web), ainsi que \code{ruff check} sans erreur.
+  \item \textbf{Tests de pannes réels (\textit{Chaos})} : lors de l'arrêt du \code{PRIMARY} MongoDB (\code{docker stop fraud-mongo-1}), le \textit{Replica Set} \code{rs0} a automatiquement élu \code{mongo-2} sans perte d'écriture et l'API d'investigation est restée disponible en \code{HTTP 200}. L'arrêt brutal de Redis ou de Neo4j a été détecté en fail-fast ($66{,}5$\,ms pour Redis) par la supervision sans crash applicatif. Enfin, l'arrêt brutal des consommateurs en cours d'envoi de 40 messages (20 \code{tx\_id}) suivi d'un redémarrage a confirmé zéro perte et zéro double-comptage final après rattrapage ($35{,}14$\,s).
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.72\textwidth}
+    \centering
+    \fboxsep=0pt\fbox{\includegraphics[width=\dimexpr\textwidth-2\fboxrule\relax]{assets/ps_monitor_cli.png}}
+    \caption{Supervision CLI en direct (\code{demos/monitor\_cli.py -{}-once})}
+  \end{subfigure}
+
+  \vspace{0.25cm}
+  \begin{subfigure}[t]{0.72\textwidth}
+    \centering
+    \fboxsep=0pt\fbox{\includegraphics[width=\dimexpr\textwidth-2\fboxrule\relax]{assets/ps_pytest.png}}
+    \caption{Validation automatisée \code{pytest} ($25/25$) et \code{ruff check}}
+  \end{subfigure}
+  \caption{Exécutions réelles en environnement \textbf{Windows PowerShell} sur le poste de développement.}
+  \label{fig:ps_screens}
+\end{figure}
+
+% ==============================================================================
+% SECTION 6 : CONCLUSION ET PERSPECTIVES
+% ==============================================================================
+\section{Conclusion et perspectives de production}
+
+Ce projet démontre qu'une \textbf{persistance polyglotte orchestrée par un bus d'événements} répond de façon rigoureuse et mesurable aux contraintes antagonistes de la détection de fraude bancaire : latence sub-milliseconde sur l'état chaud (Redis), débit d'historisation massif et borné dans le temps (Cassandra), traversées relationnelles multi-sauts constantes (Neo4j), dossiers évolutifs gouvernés par schéma et haute disponibilité (MongoDB \code{rs0}). Les écarts chiffrés face à PostgreSQL 17 confirment la pertinence technique de chaque choix, sans artifice ni moteur superflu.
+
+Avec lucidité technique, plusieurs limites inhérentes au déploiement mono-machine ouvrent la voie vers une mise en production industrielle :
+\begin{enumerate}
+  \item \textbf{Tolérance aux pannes symétrique} : remplacer Redpanda mono-broker ($RF=1$) par un cluster à 3 brokers ($RF=3$, \code{min.insync.replicas=2}), et généraliser la réplication (Redis Sentinel/Cluster, Neo4j Cluster, Cassandra 3 nœuds).
+  \item \textbf{Archivage froid automatisé} : implémenter un job périodique exportant les partitions Cassandra expirant au-delà de 90 jours vers un stockage objet (MinIO/S3) au format Apache Parquet.
+  \item \textbf{Enrichissement analytique et sécurité} : compléter le moteur de règles explicables par des modèles de \textit{Machine Learning} (\textit{Gradient Boosting} ou GNN entraînés sur les cas confirmés dans MongoDB), ajouter des règles dédiées aux commerçants compromis et sécuriser les flux par authentification applicative, mTLS et supervision Prometheus/Grafana.
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,57 @@
+# =============================================================================
+# Override Docker Compose : Profil minimal pour machine 8 Go de RAM
+# Usage : docker compose -f docker-compose.yml -f docker-compose.minimal.yml up -d
+# Ramène le plafond global des conteneurs à ~3,9 Go (RS Mongo 3 nœuds conservé).
+# =============================================================================
+
+services:
+  redpanda:
+    command:
+      - redpanda
+      - start
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+      - --pandaproxy-addr internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --advertise-pandaproxy-addr internal://redpanda:8082,external://localhost:18082
+      - --schema-registry-addr internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --rpc-addr redpanda:33145
+      - --advertise-rpc-addr redpanda:33145
+      - --mode dev-container
+      - --smp 1
+      - --memory 384M
+      - --reserve-memory 0M
+      - --overprovisioned
+      - --default-log-level=error
+    mem_limit: 512m
+
+  mongo-1:
+    mem_limit: 384m
+  mongo-2:
+    mem_limit: 384m
+  mongo-3:
+    mem_limit: 384m
+
+  cassandra:
+    environment:
+      MAX_HEAP_SIZE: 384M
+      HEAP_NEWSIZE: 96M
+    mem_limit: 960m
+
+  redis:
+    command:
+      - redis-server
+      - /usr/local/etc/redis/redis.conf
+      - --requirepass
+      - ${REDIS_PASSWORD:-fraud_redis_local_pwd_change_me}
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - volatile-lru
+    mem_limit: 256m
+
+  neo4j:
+    environment:
+      NEO4J_server_memory_heap_initial__size: 192m
+      NEO4J_server_memory_heap_max__size: 384m
+      NEO4J_server_memory_pagecache_size: 128m
+    mem_limit: 960m

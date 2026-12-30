@@ -1,0 +1,122 @@
+# =============================================================================
+# Override Docker Compose : Cluster Apache Cassandra à 3 nœuds (RF=3, CAP)
+# Remplace proprement le nœud unique `cassandra` (port 9042) sans conflit :
+#   docker compose -f docker-compose.yml -f docker-compose.cassandra-cluster.yml up -d
+# =============================================================================
+
+volumes:
+  cassandra1_data:
+  cassandra2_data:
+  cassandra3_data:
+
+services:
+  # Neutralise le service single-node en lui attribuant un profil non activé
+  cassandra:
+    profiles: ["disabled-by-cluster-override"]
+
+  cassandra-1:
+    image: ${CASSANDRA_IMAGE:-cassandra:5.0.9}
+    container_name: fraud-cassandra-1
+    hostname: cassandra-1
+    environment:
+      CASSANDRA_CLUSTER_NAME: ${CASSANDRA_CLUSTER_NAME:-FraudCluster}
+      CASSANDRA_SEEDS: cassandra-1,cassandra-2
+      CASSANDRA_DC: ${CASSANDRA_DC:-dc1}
+      CASSANDRA_RACK: rack1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      CASSANDRA_NUM_TOKENS: "16"
+      MAX_HEAP_SIZE: ${CASSANDRA_MAX_HEAP_SIZE:-512M}
+      HEAP_NEWSIZE: ${CASSANDRA_HEAP_NEWSIZE:-128M}
+      CASSANDRA_START_RPC: "false"
+    ports:
+      - "${CASSANDRA_PORT:-9042}:9042"
+    volumes:
+      - cassandra1_data:/var/lib/cassandra
+    networks:
+      - fraud_net
+    mem_limit: 1024m
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES;' >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 25
+      start_period: 60s
+    restart: unless-stopped
+
+  cassandra-2:
+    image: ${CASSANDRA_IMAGE:-cassandra:5.0.9}
+    container_name: fraud-cassandra-2
+    hostname: cassandra-2
+    depends_on:
+      cassandra-1:
+        condition: service_healthy
+    environment:
+      CASSANDRA_CLUSTER_NAME: ${CASSANDRA_CLUSTER_NAME:-FraudCluster}
+      CASSANDRA_SEEDS: cassandra-1,cassandra-2
+      CASSANDRA_DC: ${CASSANDRA_DC:-dc1}
+      CASSANDRA_RACK: rack2
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      CASSANDRA_NUM_TOKENS: "16"
+      MAX_HEAP_SIZE: ${CASSANDRA_MAX_HEAP_SIZE:-512M}
+      HEAP_NEWSIZE: ${CASSANDRA_HEAP_NEWSIZE:-128M}
+    ports:
+      - "${CASSANDRA_PORT_2:-9043}:9042"
+    volumes:
+      - cassandra2_data:/var/lib/cassandra
+    networks:
+      - fraud_net
+    mem_limit: 1024m
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES;' >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 25
+      start_period: 75s
+    restart: unless-stopped
+
+  cassandra-3:
+    image: ${CASSANDRA_IMAGE:-cassandra:5.0.9}
+    container_name: fraud-cassandra-3
+    hostname: cassandra-3
+    depends_on:
+      cassandra-2:
+        condition: service_healthy
+    environment:
+      CASSANDRA_CLUSTER_NAME: ${CASSANDRA_CLUSTER_NAME:-FraudCluster}
+      CASSANDRA_SEEDS: cassandra-1,cassandra-2
+      CASSANDRA_DC: ${CASSANDRA_DC:-dc1}
+      CASSANDRA_RACK: rack3
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      CASSANDRA_NUM_TOKENS: "16"
+      MAX_HEAP_SIZE: ${CASSANDRA_MAX_HEAP_SIZE:-512M}
+      HEAP_NEWSIZE: ${CASSANDRA_HEAP_NEWSIZE:-128M}
+    ports:
+      - "${CASSANDRA_PORT_3:-9044}:9042"
+    volumes:
+      - cassandra3_data:/var/lib/cassandra
+    networks:
+      - fraud_net
+    mem_limit: 1024m
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES;' >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 25
+      start_period: 75s
+    restart: unless-stopped
+
+  # Redirige cassandra-init vers cassandra-1 avec RF=3 (remplace depends_on du mode single)
+  cassandra-init:
+    depends_on: !override
+      cassandra-1:
+        condition: service_healthy
+      cassandra-2:
+        condition: service_healthy
+      cassandra-3:
+        condition: service_healthy
+    environment:
+      CASSANDRA_HOST: cassandra-1
+      CASSANDRA_PORT: "9042"
+      CASSANDRA_REPLICATION_FACTOR: "3"
+      CASSANDRA_DEFAULT_TTL_SECONDS: ${CASSANDRA_DEFAULT_TTL_SECONDS:-7776000}
+      CASSANDRA_DC: ${CASSANDRA_DC:-dc1}

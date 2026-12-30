@@ -1,0 +1,4 @@
+phase,consistency,write_ok_pct,write_p95_ms,read_ok_pct,read_p95_ms
+nominal,ONE,100.0,16.484,100.0,17.957
+nominal,LOCAL_QUORUM,100.0,17.017,100.0,18.409
+nominal,ALL,100.0,16.067,100.0,16.715

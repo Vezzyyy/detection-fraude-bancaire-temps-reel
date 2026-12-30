@@ -1,0 +1,423 @@
+# =============================================================================
+# Détection de fraude bancaire temps réel — Persistance Polyglotte NoSQL
+# Profil par défaut (~5,1 Go RAM plafond) :
+#   • Redpanda (broker Kafka sans ZooKeeper)
+#   • MongoDB Replica Set à 3 nœuds (rs0) + keyfile + init automatique
+#   • Apache Cassandra (1 nœud dev) — basculable en 3 nœuds via override
+#     docker-compose.cassandra-cluster.yml
+#   • Redis 8 (volatile-lru + AOF/RDB)
+#   • Neo4j 5.26 Community
+# Profil 'benchmark' (+512 Mo) :
+#   • PostgreSQL 17 (base témoin 3NF pour benchmarks uniquement)
+# =============================================================================
+
+name: fraud_nosql
+
+networks:
+  fraud_net:
+    driver: bridge
+    name: fraud_net
+
+volumes:
+  redpanda_data:
+  mongo_keyfile:
+  mongo1_data:
+  mongo2_data:
+  mongo3_data:
+  cassandra_data:
+  redis_data:
+  neo4j_data:
+  neo4j_logs:
+  postgres_data:
+
+services:
+  # ---------------------------------------------------------------------------
+  # Bus d'événements asynchrone : Redpanda (API Kafka, sans ZooKeeper)
+  # ---------------------------------------------------------------------------
+  redpanda:
+    image: ${REDPANDA_IMAGE:-redpandadata/redpanda:v26.3.2}
+    container_name: fraud-redpanda
+    hostname: redpanda
+    command:
+      - redpanda
+      - start
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+      - --pandaproxy-addr internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --advertise-pandaproxy-addr internal://redpanda:8082,external://localhost:18082
+      - --schema-registry-addr internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --rpc-addr redpanda:33145
+      - --advertise-rpc-addr redpanda:33145
+      - --mode dev-container
+      - --smp 1
+      - --memory 512M
+      - --reserve-memory 0M
+      - --overprovisioned
+      - --default-log-level=warn
+    ports:
+      - "19092:19092"
+      - "9644:9644"
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    networks:
+      - fraud_net
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health --exit-when-healthy || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    restart: unless-stopped
+
+  redpanda-init:
+    image: ${REDPANDA_IMAGE:-redpandadata/redpanda:v26.3.2}
+    container_name: fraud-redpanda-init
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    environment:
+      REDPANDA_BOOTSTRAP_INTERNAL: ${REDPANDA_BOOTSTRAP_INTERNAL:-redpanda:9092}
+      REDPANDA_PARTITIONS: ${REDPANDA_PARTITIONS:-3}
+      REDPANDA_REPLICATION_FACTOR: ${REDPANDA_REPLICATION_FACTOR:-1}
+      REDPANDA_TOPIC_RAW: ${REDPANDA_TOPIC_RAW:-transactions.raw}
+      REDPANDA_TOPIC_ALERTS: ${REDPANDA_TOPIC_ALERTS:-fraud.alerts}
+      REDPANDA_TOPIC_DLQ: ${REDPANDA_TOPIC_DLQ:-transactions.dlq}
+    volumes:
+      - ./init/redpanda/init_topics.sh:/init/init_topics.sh:ro
+    entrypoint: ["/bin/bash", "/init/init_topics.sh"]
+    networks:
+      - fraud_net
+    mem_limit: 256m
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  # MongoDB 8.0 — Replica Set 3 nœuds (rs0) avec authentification keyfile
+  # ---------------------------------------------------------------------------
+  mongo-keyfile-init:
+    image: ${MONGO_IMAGE:-mongo:8.0.40}
+    container_name: fraud-mongo-keyfile-init
+    user: "0:0"
+    volumes:
+      - mongo_keyfile:/keyfile
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        if [ ! -f /keyfile/mongo-keyfile ]; then
+          head -c 512 /dev/urandom | base64 > /keyfile/mongo-keyfile
+        fi
+        chown 999:999 /keyfile/mongo-keyfile
+        chmod 400 /keyfile/mongo-keyfile
+        echo "[mongo-keyfile-init] Keyfile prêt."
+    networks:
+      - fraud_net
+    mem_limit: 128m
+    restart: "no"
+
+  mongo-1:
+    image: ${MONGO_IMAGE:-mongo:8.0.40}
+    container_name: fraud-mongo-1
+    hostname: mongo-1
+    depends_on:
+      mongo-keyfile-init:
+        condition: service_completed_successfully
+    command:
+      - mongod
+      - --replSet
+      - ${MONGO_RS_NAME:-rs0}
+      - --keyFile
+      - /keyfile/mongo-keyfile
+      - --bind_ip_all
+      - --wiredTigerCacheSizeGB
+      - "${MONGO_WIREDTIGER_CACHE_GB:-0.25}"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-fraud_admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-fraud_mongo_local_pwd_change_me}
+    ports:
+      - "${MONGO_PORT_1:-27027}:27017"
+    volumes:
+      - mongo1_data:/data/db
+      - mongo_keyfile:/keyfile:ro
+    networks:
+      - fraud_net
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    restart: unless-stopped
+
+  mongo-2:
+    image: ${MONGO_IMAGE:-mongo:8.0.40}
+    container_name: fraud-mongo-2
+    hostname: mongo-2
+    depends_on:
+      mongo-keyfile-init:
+        condition: service_completed_successfully
+    command:
+      - mongod
+      - --replSet
+      - ${MONGO_RS_NAME:-rs0}
+      - --keyFile
+      - /keyfile/mongo-keyfile
+      - --bind_ip_all
+      - --wiredTigerCacheSizeGB
+      - "${MONGO_WIREDTIGER_CACHE_GB:-0.25}"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-fraud_admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-fraud_mongo_local_pwd_change_me}
+    ports:
+      - "${MONGO_PORT_2:-27028}:27017"
+    volumes:
+      - mongo2_data:/data/db
+      - mongo_keyfile:/keyfile:ro
+    networks:
+      - fraud_net
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    restart: unless-stopped
+
+  mongo-3:
+    image: ${MONGO_IMAGE:-mongo:8.0.40}
+    container_name: fraud-mongo-3
+    hostname: mongo-3
+    depends_on:
+      mongo-keyfile-init:
+        condition: service_completed_successfully
+    command:
+      - mongod
+      - --replSet
+      - ${MONGO_RS_NAME:-rs0}
+      - --keyFile
+      - /keyfile/mongo-keyfile
+      - --bind_ip_all
+      - --wiredTigerCacheSizeGB
+      - "${MONGO_WIREDTIGER_CACHE_GB:-0.25}"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-fraud_admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-fraud_mongo_local_pwd_change_me}
+    ports:
+      - "${MONGO_PORT_3:-27029}:27017"
+    volumes:
+      - mongo3_data:/data/db
+      - mongo_keyfile:/keyfile:ro
+    networks:
+      - fraud_net
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    restart: unless-stopped
+
+  mongo-init:
+    image: ${MONGO_IMAGE:-mongo:8.0.40}
+    container_name: fraud-mongo-init
+    depends_on:
+      mongo-1:
+        condition: service_healthy
+      mongo-2:
+        condition: service_healthy
+      mongo-3:
+        condition: service_healthy
+    environment:
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER:-fraud_admin}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-fraud_mongo_local_pwd_change_me}
+      MONGO_RS_NAME: ${MONGO_RS_NAME:-rs0}
+      MONGO_DB: ${MONGO_DB:-fraud_detection}
+    volumes:
+      - ./init/mongo/init_rs.sh:/init/init_rs.sh:ro
+      - ./init/mongo/init_schema.js:/init/init_schema.js:ro
+    entrypoint: ["/bin/bash", "/init/init_rs.sh"]
+    networks:
+      - fraud_net
+    mem_limit: 256m
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  # Apache Cassandra 5.0 — 1 nœud par défaut (dev quotidien)
+  # Remplacé par 3 nœuds avec docker-compose.cassandra-cluster.yml
+  # ---------------------------------------------------------------------------
+  cassandra:
+    image: ${CASSANDRA_IMAGE:-cassandra:5.0.9}
+    container_name: fraud-cassandra
+    hostname: cassandra
+    environment:
+      CASSANDRA_CLUSTER_NAME: ${CASSANDRA_CLUSTER_NAME:-FraudCluster}
+      CASSANDRA_DC: ${CASSANDRA_DC:-dc1}
+      CASSANDRA_RACK: ${CASSANDRA_RACK:-rack1}
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      CASSANDRA_NUM_TOKENS: "16"
+      MAX_HEAP_SIZE: ${CASSANDRA_MAX_HEAP_SIZE:-512M}
+      HEAP_NEWSIZE: ${CASSANDRA_HEAP_NEWSIZE:-128M}
+      JVM_OPTS: "-Dcassandra.skip_wait_for_gossip_to_settle=0"
+    ports:
+      - "${CASSANDRA_PORT:-9042}:9042"
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+    networks:
+      - fraud_net
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES;' >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 45s
+    restart: unless-stopped
+
+  cassandra-init:
+    image: ${CASSANDRA_IMAGE:-cassandra:5.0.9}
+    container_name: fraud-cassandra-init
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    environment:
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_PORT: "9042"
+      CASSANDRA_REPLICATION_FACTOR: ${CASSANDRA_REPLICATION_FACTOR:-1}
+      CASSANDRA_DEFAULT_TTL_SECONDS: ${CASSANDRA_DEFAULT_TTL_SECONDS:-7776000}
+      CASSANDRA_DC: ${CASSANDRA_DC:-dc1}
+    volumes:
+      - ./init/cassandra/01_schema.cql.tmpl:/init/01_schema.cql.tmpl:ro
+      - ./init/cassandra/init.sh:/init/init.sh:ro
+    entrypoint: ["/bin/bash", "/init/init.sh"]
+    networks:
+      - fraud_net
+    mem_limit: 256m
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  # Redis 8 — Mémoire chaude (volatile-lru + persistance hybride AOF + RDB)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: ${REDIS_IMAGE:-redis:8.6.10-alpine}
+    container_name: fraud-redis
+    hostname: redis
+    command:
+      - redis-server
+      - /usr/local/etc/redis/redis.conf
+      - --requirepass
+      - ${REDIS_PASSWORD:-fraud_redis_local_pwd_change_me}
+      - --maxmemory
+      - ${REDIS_MAXMEMORY:-256mb}
+      - --maxmemory-policy
+      - ${REDIS_MAXMEMORY_POLICY:-volatile-lru}
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - ./init/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis_data:/data
+    networks:
+      - fraud_net
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"${REDIS_PASSWORD:-fraud_redis_local_pwd_change_me}\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Neo4j 5.26 Community — Graphe d'entités et détection multi-sauts
+  # ---------------------------------------------------------------------------
+  neo4j:
+    image: ${NEO4J_IMAGE:-neo4j:5.26-community}
+    container_name: fraud-neo4j
+    hostname: neo4j
+    environment:
+      NEO4J_AUTH: "${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-fraud_neo4j_local_pwd_change_me}"
+      NEO4J_server_memory_heap_initial__size: ${NEO4J_HEAP_INITIAL:-256m}
+      NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP_MAX:-512m}
+      NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE:-256m}
+      NEO4J_server_default__listen__address: "0.0.0.0"
+      NEO4J_db_tx__log_rotation_retention__policy: "100M size"
+    ports:
+      - "${NEO4J_HTTP_PORT:-7476}:7474"
+      - "${NEO4J_BOLT_PORT:-7689}:7687"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    networks:
+      - fraud_net
+    mem_limit: 1280m
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u \"${NEO4J_USER:-neo4j}\" -p \"${NEO4J_PASSWORD:-fraud_neo4j_local_pwd_change_me}\" 'RETURN 1;' >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  neo4j-init:
+    image: ${NEO4J_IMAGE:-neo4j:5.26-community}
+    container_name: fraud-neo4j-init
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    environment:
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-fraud_neo4j_local_pwd_change_me}
+    volumes:
+      - ./init/neo4j/01_constraints.cypher:/init/01_constraints.cypher:ro
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -euo pipefail
+        echo "[neo4j-init] Application des contraintes d'unicité et index..."
+        cypher-shell -a bolt://neo4j:7687 -u "$${NEO4J_USER}" -p "$${NEO4J_PASSWORD}" -f /init/01_constraints.cypher
+        echo "[neo4j-init] Vérification :"
+        cypher-shell -a bolt://neo4j:7687 -u "$${NEO4J_USER}" -p "$${NEO4J_PASSWORD}" "SHOW CONSTRAINTS;"
+        echo "[neo4j-init] Terminé avec succès."
+    networks:
+      - fraud_net
+    mem_limit: 256m
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 17 — Base témoin 3NF (activée UNIQUEMENT via --profile benchmark)
+  # ---------------------------------------------------------------------------
+  postgres:
+    profiles: ["benchmark"]
+    image: ${POSTGRES_IMAGE:-postgres:17.12-alpine}
+    container_name: fraud-postgres
+    hostname: postgres
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - max_connections=100
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fraud_bench}
+      POSTGRES_USER: ${POSTGRES_USER:-fraud_pg}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fraud_pg_local_pwd_change_me}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init/postgres/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    networks:
+      - fraud_net
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"${POSTGRES_USER:-fraud_pg}\" -d \"${POSTGRES_DB:-fraud_bench}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped

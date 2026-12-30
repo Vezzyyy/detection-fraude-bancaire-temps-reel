@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fraud-nosql"
+version = "0.1.0"
+description = "Détection de fraude bancaire en temps réel — Persistance Polyglotte NoSQL (INPT Master Data & IA)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "confluent-kafka>=2.6",
+    "cassandra-driver>=3.29",
+    "pyasyncore>=1.0",
+    "redis>=5.2",
+    "neo4j>=5.26",
+    "pymongo>=4.10",
+    "pg8000>=1.31",
+    "pydantic>=2.9",
+    "python-dotenv>=1.0",
+    "rich>=13.9",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "matplotlib>=3.9",
+    "psutil>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+notebook = [
+    "ipykernel>=6.29",
+    "jupyter>=1.1",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*", "benchmarks*", "demos*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

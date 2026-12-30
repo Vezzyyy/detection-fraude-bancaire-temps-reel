@@ -1,0 +1,68 @@
+{
+  "benchmark": "graph_vs_sql_multihop",
+  "depths": {
+    "2": {
+      "neo4j": {
+        "count": 40,
+        "mean_ms": 2.862,
+        "p50_ms": 2.711,
+        "p95_ms": 5.02,
+        "p99_ms": 6.908,
+        "max_ms": 7.262
+      },
+      "postgres": {
+        "count": 40,
+        "mean_ms": 3.09,
+        "p50_ms": 3.105,
+        "p95_ms": 4.032,
+        "p99_ms": 5.026,
+        "max_ms": 5.596
+      },
+      "speedup_p95": 0.8,
+      "mismatches": 0,
+      "total_peers_counted": 528
+    },
+    "3": {
+      "neo4j": {
+        "count": 40,
+        "mean_ms": 3.64,
+        "p50_ms": 3.539,
+        "p95_ms": 4.668,
+        "p99_ms": 6.39,
+        "max_ms": 7.426
+      },
+      "postgres": {
+        "count": 40,
+        "mean_ms": 4.896,
+        "p50_ms": 4.663,
+        "p95_ms": 6.905,
+        "p99_ms": 7.428,
+        "max_ms": 7.725
+      },
+      "speedup_p95": 1.48,
+      "mismatches": 0,
+      "total_peers_counted": 1110
+    },
+    "4": {
+      "neo4j": {
+        "count": 40,
+        "mean_ms": 3.232,
+        "p50_ms": 3.056,
+        "p95_ms": 4.156,
+        "p99_ms": 8.52,
+        "max_ms": 11.167
+      },
+      "postgres": {
+        "count": 40,
+        "mean_ms": 4.265,
+        "p50_ms": 4.29,
+        "p95_ms": 5.687,
+        "p99_ms": 6.121,
+        "max_ms": 6.251
+      },
+      "speedup_p95": 1.37,
+      "mismatches": 0,
+      "total_peers_counted": 2190
+    }
+  }
+}

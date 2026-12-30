@@ -1,0 +1,82 @@
+{
+  "benchmark": "cassandra_tunable_consistency",
+  "cluster_nodes": 1,
+  "nominal": {
+    "ONE": {
+      "consistency": "ONE",
+      "write_ok": 40,
+      "write_fail": 0,
+      "write_success_pct": 100.0,
+      "write_latency": {
+        "count": 40,
+        "mean_ms": 15.022,
+        "p50_ms": 14.963,
+        "p95_ms": 16.484,
+        "p99_ms": 16.993,
+        "max_ms": 17.19
+      },
+      "read_ok": 40,
+      "read_fail": 0,
+      "read_success_pct": 100.0,
+      "read_latency": {
+        "count": 40,
+        "mean_ms": 16.166,
+        "p50_ms": 16.185,
+        "p95_ms": 17.957,
+        "p99_ms": 19.955,
+        "max_ms": 20.935
+      }
+    },
+    "LOCAL_QUORUM": {
+      "consistency": "LOCAL_QUORUM",
+      "write_ok": 40,
+      "write_fail": 0,
+      "write_success_pct": 100.0,
+      "write_latency": {
+        "count": 40,
+        "mean_ms": 14.804,
+        "p50_ms": 15.0,
+        "p95_ms": 17.017,
+        "p99_ms": 17.602,
+        "max_ms": 17.809
+      },
+      "read_ok": 40,
+      "read_fail": 0,
+      "read_success_pct": 100.0,
+      "read_latency": {
+        "count": 40,
+        "mean_ms": 16.228,
+        "p50_ms": 16.215,
+        "p95_ms": 18.409,
+        "p99_ms": 19.684,
+        "max_ms": 19.812
+      }
+    },
+    "ALL": {
+      "consistency": "ALL",
+      "write_ok": 40,
+      "write_fail": 0,
+      "write_success_pct": 100.0,
+      "write_latency": {
+        "count": 40,
+        "mean_ms": 14.952,
+        "p50_ms": 15.002,
+        "p95_ms": 16.067,
+        "p99_ms": 16.872,
+        "max_ms": 17.332
+      },
+      "read_ok": 40,
+      "read_fail": 0,
+      "read_success_pct": 100.0,
+      "read_latency": {
+        "count": 40,
+        "mean_ms": 16.068,
+        "p50_ms": 16.196,
+        "p95_ms": 16.715,
+        "p99_ms": 17.405,
+        "max_ms": 17.839
+      }
+    }
+  },
+  "degraded": {}
+}

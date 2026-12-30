@@ -1,0 +1,30 @@
+# Environnement et secrets locaux
+.env
+*.local.env
+init/mongo/keyfile
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Données générées et caches locaux (conserver benchmarks/results/README ou les petits exports)
+data/
+*.parquet
+*.db
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Docker / OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

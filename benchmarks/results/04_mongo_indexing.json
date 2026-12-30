@@ -1,0 +1,29 @@
+{
+  "benchmark": "mongo_index_explain",
+  "doc_count": 15000,
+  "open_ratio_pct": 5.0,
+  "no_index": {
+    "stage": "SORT -> COLLSCAN",
+    "n_returned": 25,
+    "total_docs_examined": 15000,
+    "total_keys_examined": 0,
+    "execution_time_ms": 6.0,
+    "index_size_kb": 0.0
+  },
+  "esr_index": {
+    "stage": "LIMIT -> FETCH -> IXSCAN",
+    "n_returned": 25,
+    "total_docs_examined": 25,
+    "total_keys_examined": 25,
+    "execution_time_ms": 1.0,
+    "index_size_kb": 244.0
+  },
+  "partial_index": {
+    "stage": "LIMIT -> FETCH -> IXSCAN",
+    "n_returned": 25,
+    "total_docs_examined": 25,
+    "total_keys_examined": 25,
+    "execution_time_ms": 1.0,
+    "index_size_kb": 32.0
+  }
+}

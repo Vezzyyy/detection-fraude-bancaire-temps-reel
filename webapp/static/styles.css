@@ -1,0 +1,125 @@
+body {
+  background-color: #090b10;
+  color: #e4e4e7;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.sidebar-drawer {
+  transform: translateX(-100%);
+  transition: transform 0.2s ease;
+}
+
+.sidebar-drawer.open {
+  transform: translateX(0);
+}
+
+.chart-container {
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.card {
+  min-width: 0;
+  background-color: #10131c;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 0.65rem;
+}
+
+.input-clean {
+  background-color: #090b10;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.45rem;
+  padding: 0.38rem 0.65rem;
+  color: #e4e4e7;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.input-clean:focus {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.nav-btn {
+  color: #a1a1aa;
+}
+
+.nav-btn:hover {
+  color: #f4f4f5;
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.nav-btn.active {
+  color: #f4f4f5;
+  background-color: rgba(56, 189, 248, 0.1);
+}
+
+.nav-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: #52525b;
+  transition: background-color 0.15s ease;
+}
+
+.nav-btn.active .nav-dot {
+  background-color: #38bdf8;
+}
+
+.sim-btn {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background-color: rgba(255, 255, 255, 0.02);
+  color: #d4d4d8;
+  text-align: left;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sim-btn:hover {
+  background-color: rgba(56, 189, 248, 0.08);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.45rem;
+  border-radius: 9999px;
+  font-size: 11px;
+  line-height: 1.3;
+  border: 1px solid transparent;
+}
+
+.pill-up { background: rgba(16, 185, 129, 0.12); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.25); }
+.pill-down { background: rgba(244, 63, 94, 0.12); color: #fda4af; border-color: rgba(244, 63, 94, 0.25); }
+.pill-warn { background: rgba(245, 158, 11, 0.12); color: #fcd34d; border-color: rgba(245, 158, 11, 0.25); }
+.pill-info { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.25); }
+.pill-muted { background: rgba(161, 161, 170, 0.12); color: #a1a1aa; border-color: rgba(161, 161, 170, 0.2); }
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+}
+
+@media (min-width: 1024px) {
+  .sidebar-drawer {
+    transform: translateX(0);
+  }
+}

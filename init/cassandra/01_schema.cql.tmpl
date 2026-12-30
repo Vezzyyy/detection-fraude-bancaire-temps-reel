@@ -1,0 +1,144 @@
+-- =============================================================================
+-- Apache Cassandra 5.0 — Modélisation orientée requêtes (Query-Driven)
+-- Ce fichier est rendu idempotent et paramétré (__RF__, __TTL__, __DC__)
+-- par init/cassandra/init.sh
+-- =============================================================================
+
+CREATE KEYSPACE IF NOT EXISTS fraud_ks
+WITH replication = {
+    'class': 'NetworkTopologyStrategy',
+    '__DC__': __RF__
+}
+AND durable_writes = true;
+
+USE fraud_ks;
+
+-- -----------------------------------------------------------------------------
+-- Table 1 : Historique des transactions par compte et par mois (time-bucketing)
+-- Requête cible : "Les N dernières transactions du compte X sur le mois YYYY-MM"
+-- Justification : la clé de partition composite (account_id, year_month) borne
+-- la taille de chaque partition (évite les partitions non bornées / >100 Mo).
+-- Le clustering DESC sur tx_ts sert directement les lectures récentes sans tri.
+-- TWCS (TimeWindowCompactionStrategy) optimise les séries temporelles append-only
+-- et la purge efficace par TTL (expiration complète de SSTables entières).
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS transactions_by_account_month (
+    account_id              text,
+    year_month              text,        -- format 'YYYY-MM'
+    tx_ts                   timestamp,
+    tx_id                   uuid,
+    event_type              text,
+    counterparty_account_id text,
+    customer_id             text,
+    merchant_id             text,
+    merchant_category       text,
+    device_id               text,
+    ip_address              text,
+    amount                  decimal,
+    currency                text,
+    channel                 text,
+    city                    text,
+    country                 text,
+    lat                     double,
+    lon                     double,
+    ingested_at             timestamp,
+    PRIMARY KEY ((account_id, year_month), tx_ts, tx_id)
+) WITH CLUSTERING ORDER BY (tx_ts DESC, tx_id ASC)
+  AND default_time_to_live = __TTL__
+  AND compaction = {
+      'class': 'TimeWindowCompactionStrategy',
+      'compaction_window_unit': 'DAYS',
+      'compaction_window_size': '1'
+  }
+  AND gc_grace_seconds = 86400
+  AND comment = 'Historique immuable par compte/mois (time-bucketing + TWCS + TTL)';
+
+-- -----------------------------------------------------------------------------
+-- Table 2 : Transactions par commerçant AVEC salting (anti-hot-partition)
+-- Requête cible : "Transactions du commerçant M sur le mois YYYY-MM"
+-- Justification : pour un hyper-commerçant (loi de Zipf), une partition
+-- (merchant_id, year_month) concentre un volume massif sur un seul nœud.
+-- L'ajout de salt_bucket in [0..7] (hash déterministe de tx_id) répartit la
+-- charge d'écriture et de lecture sur plusieurs partitions / nœuds (scatter-gather).
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS transactions_by_merchant_bucket (
+    merchant_id             text,
+    year_month              text,
+    salt_bucket             tinyint,     -- 0..(SALT_BUCKETS-1)
+    tx_ts                   timestamp,
+    tx_id                   uuid,
+    account_id              text,
+    customer_id             text,
+    merchant_category       text,
+    device_id               text,
+    ip_address              text,
+    amount                  decimal,
+    currency                text,
+    channel                 text,
+    country                 text,
+    PRIMARY KEY ((merchant_id, year_month, salt_bucket), tx_ts, tx_id)
+) WITH CLUSTERING ORDER BY (tx_ts DESC, tx_id ASC)
+  AND default_time_to_live = __TTL__
+  AND compaction = {
+      'class': 'TimeWindowCompactionStrategy',
+      'compaction_window_unit': 'DAYS',
+      'compaction_window_size': '1'
+  }
+  AND gc_grace_seconds = 86400
+  AND comment = 'Transactions par commerçant avec salt_bucket pour éviter les hot partitions';
+
+-- -----------------------------------------------------------------------------
+-- Table 2bis (DÉMO / BENCHMARK UNIQUEMENT) : sans salt_bucket pour comparer
+-- concrètement la taille et la concentration des partitions (hot partition).
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS transactions_by_merchant_unbucketed (
+    merchant_id             text,
+    year_month              text,
+    tx_ts                   timestamp,
+    tx_id                   uuid,
+    account_id              text,
+    amount                  decimal,
+    currency                text,
+    channel                 text,
+    PRIMARY KEY ((merchant_id, year_month), tx_ts, tx_id)
+) WITH CLUSTERING ORDER BY (tx_ts DESC, tx_id ASC)
+  AND default_time_to_live = __TTL__
+  AND compaction = {
+      'class': 'TimeWindowCompactionStrategy',
+      'compaction_window_unit': 'DAYS',
+      'compaction_window_size': '1'
+  }
+  AND gc_grace_seconds = 86400
+  AND comment = 'Contre-exemple pédagogique sans salt_bucket (détection hot partition)';
+
+-- -----------------------------------------------------------------------------
+-- Table 3 : Recherche ponctuelle par tx_id (audit / réconciliation / idempotence)
+-- Requête cible : "Retrouver la transaction exacte tx_id"
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS transactions_by_id (
+    tx_id                   uuid PRIMARY KEY,
+    event_type              text,
+    account_id              text,
+    counterparty_account_id text,
+    customer_id             text,
+    merchant_id             text,
+    merchant_category       text,
+    device_id               text,
+    ip_address              text,
+    amount                  decimal,
+    currency                text,
+    channel                 text,
+    city                    text,
+    country                 text,
+    lat                     double,
+    lon                     double,
+    tx_ts                   timestamp,
+    ingested_at             timestamp
+) WITH default_time_to_live = __TTL__
+  AND compaction = {
+      'class': 'TimeWindowCompactionStrategy',
+      'compaction_window_unit': 'DAYS',
+      'compaction_window_size': '1'
+  }
+  AND gc_grace_seconds = 86400
+  AND comment = 'Lookup direct par tx_id pour audit et vérification d''idempotence';

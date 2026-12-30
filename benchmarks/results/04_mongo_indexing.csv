@@ -1,0 +1,4 @@
+mode,stage,n_returned,total_docs_examined,total_keys_examined,execution_time_ms,index_size_kb
+no_index,SORT -> COLLSCAN,25,15000,0,6.0,0.0
+esr_index,LIMIT -> FETCH -> IXSCAN,25,25,25,1.0,244.0
+partial_index,LIMIT -> FETCH -> IXSCAN,25,25,25,1.0,32.0

@@ -1,0 +1,308 @@
+{
+  "executed_at": "2026-12-22T22:14:01.965724+00:00",
+  "scale": "small",
+  "b1_graph_vs_sql": {
+    "benchmark": "graph_vs_sql_multihop",
+    "depths": {
+      "2": {
+        "neo4j": {
+          "count": 40,
+          "mean_ms": 2.862,
+          "p50_ms": 2.711,
+          "p95_ms": 5.02,
+          "p99_ms": 6.908,
+          "max_ms": 7.262
+        },
+        "postgres": {
+          "count": 40,
+          "mean_ms": 3.09,
+          "p50_ms": 3.105,
+          "p95_ms": 4.032,
+          "p99_ms": 5.026,
+          "max_ms": 5.596
+        },
+        "speedup_p95": 0.8,
+        "mismatches": 0,
+        "total_peers_counted": 528
+      },
+      "3": {
+        "neo4j": {
+          "count": 40,
+          "mean_ms": 3.64,
+          "p50_ms": 3.539,
+          "p95_ms": 4.668,
+          "p99_ms": 6.39,
+          "max_ms": 7.426
+        },
+        "postgres": {
+          "count": 40,
+          "mean_ms": 4.896,
+          "p50_ms": 4.663,
+          "p95_ms": 6.905,
+          "p99_ms": 7.428,
+          "max_ms": 7.725
+        },
+        "speedup_p95": 1.48,
+        "mismatches": 0,
+        "total_peers_counted": 1110
+      },
+      "4": {
+        "neo4j": {
+          "count": 40,
+          "mean_ms": 3.232,
+          "p50_ms": 3.056,
+          "p95_ms": 4.156,
+          "p99_ms": 8.52,
+          "max_ms": 11.167
+        },
+        "postgres": {
+          "count": 40,
+          "mean_ms": 4.265,
+          "p50_ms": 4.29,
+          "p95_ms": 5.687,
+          "p99_ms": 6.121,
+          "max_ms": 6.251
+        },
+        "speedup_p95": 1.37,
+        "mismatches": 0,
+        "total_peers_counted": 2190
+      }
+    }
+  },
+  "b2_write_throughput": {
+    "benchmark": "write_throughput_cassandra_vs_postgres",
+    "tx_count": 5000,
+    "batch_size": 100,
+    "cassandra": {
+      "elapsed_s": 1.892,
+      "tx_per_s": 2643.3,
+      "batch_latency": {
+        "count": 50,
+        "mean_ms": 35.817,
+        "p50_ms": 31.017,
+        "p95_ms": 53.564,
+        "p99_ms": 117.009,
+        "max_ms": 143.934
+      },
+      "disk_bytes": 662153,
+      "disk_mb": 0.63
+    },
+    "postgres": {
+      "elapsed_s": 8.105,
+      "tx_per_s": 616.9,
+      "batch_latency": {
+        "count": 50,
+        "mean_ms": 162.096,
+        "p50_ms": 148.998,
+        "p95_ms": 253.817,
+        "p99_ms": 273.423,
+        "max_ms": 273.664
+      },
+      "disk_bytes": 2293760,
+      "disk_mb": 2.19
+    }
+  },
+  "b3_velocity_window": {
+    "benchmark": "sliding_window_velocity",
+    "queries": 100,
+    "window_ms": 300000,
+    "redis_lua": {
+      "count": 100,
+      "mean_ms": 1.079,
+      "p50_ms": 0.999,
+      "p95_ms": 1.536,
+      "p99_ms": 2.481,
+      "max_ms": 6.515
+    },
+    "cassandra_range": {
+      "count": 100,
+      "mean_ms": 11.752,
+      "p50_ms": 11.94,
+      "p95_ms": 14.052,
+      "p99_ms": 15.957,
+      "max_ms": 17.045
+    },
+    "postgres_btree": {
+      "count": 100,
+      "mean_ms": 2.683,
+      "p50_ms": 2.557,
+      "p95_ms": 3.773,
+      "p99_ms": 4.91,
+      "max_ms": 5.788
+    }
+  },
+  "b4_mongo_indexing": {
+    "benchmark": "mongo_index_explain",
+    "doc_count": 20000,
+    "open_ratio_pct": 5.0,
+    "no_index": {
+      "stage": "SORT -> COLLSCAN",
+      "n_returned": 25,
+      "total_docs_examined": 20000,
+      "total_keys_examined": 0,
+      "execution_time_ms": 4.0,
+      "index_size_kb": 0.0
+    },
+    "esr_index": {
+      "stage": "LIMIT -> FETCH -> IXSCAN",
+      "n_returned": 25,
+      "total_docs_examined": 25,
+      "total_keys_examined": 25,
+      "execution_time_ms": 1.0,
+      "index_size_kb": 312.0
+    },
+    "partial_index": {
+      "stage": "LIMIT -> FETCH -> IXSCAN",
+      "n_returned": 25,
+      "total_docs_examined": 25,
+      "total_keys_examined": 25,
+      "execution_time_ms": 1.0,
+      "index_size_kb": 36.0
+    }
+  },
+  "b5_cassandra_cap": {
+    "benchmark": "cassandra_tunable_consistency",
+    "cluster_nodes": 1,
+    "nominal": {
+      "ONE": {
+        "consistency": "ONE",
+        "write_ok": 40,
+        "write_fail": 0,
+        "write_success_pct": 100.0,
+        "write_latency": {
+          "count": 40,
+          "mean_ms": 15.022,
+          "p50_ms": 14.963,
+          "p95_ms": 16.484,
+          "p99_ms": 16.993,
+          "max_ms": 17.19
+        },
+        "read_ok": 40,
+        "read_fail": 0,
+        "read_success_pct": 100.0,
+        "read_latency": {
+          "count": 40,
+          "mean_ms": 16.166,
+          "p50_ms": 16.185,
+          "p95_ms": 17.957,
+          "p99_ms": 19.955,
+          "max_ms": 20.935
+        }
+      },
+      "LOCAL_QUORUM": {
+        "consistency": "LOCAL_QUORUM",
+        "write_ok": 40,
+        "write_fail": 0,
+        "write_success_pct": 100.0,
+        "write_latency": {
+          "count": 40,
+          "mean_ms": 14.804,
+          "p50_ms": 15.0,
+          "p95_ms": 17.017,
+          "p99_ms": 17.602,
+          "max_ms": 17.809
+        },
+        "read_ok": 40,
+        "read_fail": 0,
+        "read_success_pct": 100.0,
+        "read_latency": {
+          "count": 40,
+          "mean_ms": 16.228,
+          "p50_ms": 16.215,
+          "p95_ms": 18.409,
+          "p99_ms": 19.684,
+          "max_ms": 19.812
+        }
+      },
+      "ALL": {
+        "consistency": "ALL",
+        "write_ok": 40,
+        "write_fail": 0,
+        "write_success_pct": 100.0,
+        "write_latency": {
+          "count": 40,
+          "mean_ms": 14.952,
+          "p50_ms": 15.002,
+          "p95_ms": 16.067,
+          "p99_ms": 16.872,
+          "max_ms": 17.332
+        },
+        "read_ok": 40,
+        "read_fail": 0,
+        "read_success_pct": 100.0,
+        "read_latency": {
+          "count": 40,
+          "mean_ms": 16.068,
+          "p50_ms": 16.196,
+          "p95_ms": 16.715,
+          "p99_ms": 17.405,
+          "max_ms": 17.839
+        }
+      }
+    },
+    "degraded": {}
+  },
+  "b6_detection_quality": {
+    "benchmark": "detection_quality_and_latency",
+    "evaluated_tx": 5000,
+    "confusion_matrix": {
+      "tp": 118,
+      "fp": 20,
+      "fn": 3,
+      "tn": 4859
+    },
+    "precision": 0.8551,
+    "recall": 0.9752,
+    "f1": 0.9112,
+    "per_scenario": {
+      "CARDING_VELOCITY": {
+        "total": 39,
+        "detected": 36,
+        "detection_rate_pct": 92.31
+      },
+      "FRAUD_RING_CIRCULAR": {
+        "total": 11,
+        "detected": 11,
+        "detection_rate_pct": 100.0
+      },
+      "IMPOSSIBLE_TRAVEL": {
+        "total": 15,
+        "detected": 15,
+        "detection_rate_pct": 100.0
+      },
+      "LEGIT": {
+        "total": 4879,
+        "detected": 20,
+        "detection_rate_pct": 0.41
+      },
+      "MULE_NETWORK": {
+        "total": 20,
+        "detected": 20,
+        "detection_rate_pct": 100.0
+      },
+      "PROXIMITY_CONTAGION": {
+        "total": 36,
+        "detected": 36,
+        "detection_rate_pct": 100.0
+      }
+    },
+    "rule_hits": {
+      "CARDING_VELOCITY_COUNT": 39,
+      "MULE_SHARED_DEVICE": 36,
+      "MULE_SHARED_PROXY_IP": 36,
+      "PROXIMITY_BLACKLISTED": 24,
+      "IMPOSSIBLE_TRAVEL": 15,
+      "BLACKLIST_HIT": 12,
+      "CIRCULAR_FRAUD_RING": 12,
+      "CARDING_VELOCITY_SUM": 10
+    },
+    "scoring_latency": {
+      "count": 5000,
+      "mean_ms": 9.918,
+      "p50_ms": 8.223,
+      "p95_ms": 17.956,
+      "p99_ms": 39.252,
+      "max_ms": 759.342
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "benchmark": "write_throughput_cassandra_vs_postgres",
+  "tx_count": 5000,
+  "batch_size": 100,
+  "cassandra": {
+    "elapsed_s": 1.892,
+    "tx_per_s": 2643.3,
+    "batch_latency": {
+      "count": 50,
+      "mean_ms": 35.817,
+      "p50_ms": 31.017,
+      "p95_ms": 53.564,
+      "p99_ms": 117.009,
+      "max_ms": 143.934
+    },
+    "disk_bytes": 662153,
+    "disk_mb": 0.63
+  },
+  "postgres": {
+    "elapsed_s": 8.105,
+    "tx_per_s": 616.9,
+    "batch_latency": {
+      "count": 50,
+      "mean_ms": 162.096,
+      "p50_ms": 148.998,
+      "p95_ms": 253.817,
+      "p99_ms": 273.423,
+      "max_ms": 273.664
+    },
+    "disk_bytes": 2293760,
+    "disk_mb": 2.19
+  }
+}
